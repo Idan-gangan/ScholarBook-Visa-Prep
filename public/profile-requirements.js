@@ -3,7 +3,7 @@
  const meaningfulFuturePlan=v=>filled(v)&&!/^(?:nil+|n\/a|none|no|not applicable|unknown|0|tbd)$/i.test(v.trim());
  function missing(p={}){
   const result=[];
-  for(const [key,label] of Object.entries({country:'Home country',university:'Full school / university name',major:'Program',academicLevel:'Study level',studyStatus:'School attendance status',phoneCountry:'Phone calling country',phone:'Phone number',interviewCountry:'Interview country',interviewCity:'Interview city or Not booked yet',postGradPlan:'Future plans or I’m still deciding'}))if(!(key==='postGradPlan'?meaningfulFuturePlan(p[key]):filled(p[key])))result.push(label);
+  for(const [key,label] of Object.entries({country:'Home country',university:'Full school / university name',major:'Program',academicLevel:'Study level',studyStatus:'School attendance status',phoneCountry:'Phone calling country',phone:'Phone number',interviewCountry:'Interview country',interviewCity:'Interview city or Not booked yet',postGradPlan:'Future plans or I’m still deciding'}))if(!(key==='interviewCountry'&&p.interviewCity==='Not booked yet')&&!(key==='postGradPlan'?meaningfulFuturePlan(p[key]):filled(p[key])))result.push(label);
   for(const [key,label] of [['previousRefusal','Previous U.S. visa refusal'],['previousTravel','Previous U.S. travel']])if(!['Yes','No'].includes(p[key]))result.push(label+' (Yes or No)');
   if(p.previousAttempts===''||p.previousAttempts==null||!Number.isInteger(Number(p.previousAttempts))||Number(p.previousAttempts)<0)result.push('Number of previous applications');
   else if(p.previousRefusal==='Yes'&&Number(p.previousAttempts)===0)result.push('At least one previous application for a previous refusal');
