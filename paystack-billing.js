@@ -168,6 +168,15 @@ function createBilling(pool,{env=process.env,request=fetch}={}){
   async function verifyRow(row){
     if((await pool.query(`SELECT reference FROM ${tables.payments} WHERE reference=$1`,[row.reference])).rows.length)return 'success';
     const payment=await api('/transaction/verify/'+encodeURIComponent(row.reference));
+    // Failed/abandoned transactions can omit settlement fields. Only permit
+    // recovery for the exact provider reference and environment; never grant access here.
+    if(['failed','abandoned'].includes(payment.status)){
+      if(payment.domain!==config.mode||payment.reference!==row.reference||
+        (payment.currency!=null&&payment.currency!==row.currency)||
+        (payment.customer?.email!=null&&(typeof payment.customer.email!=='string'||payment.customer.email.trim().toLowerCase()!==row.email)))
+        throw fail(409,'Payment verification did not match this checkout.');
+      return payment.status;
+    }
     const customerEmail=payment.customer?.email;
     // When the merchant enables "Pass fees to customers", Paystack charges the
     // customer the plan price plus its processing fee. Verify the *original*
