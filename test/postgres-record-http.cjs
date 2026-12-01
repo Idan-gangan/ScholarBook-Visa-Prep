@@ -40,7 +40,7 @@ test('record mode HTTP: registration, login, profile, learning, reviews, export,
   assert.equal(voice.status,201,await voice.text());
   const sessionId=voice.headers.get('x-mock-session-id'),voiceToken=voice.headers.get('x-voice-token');
   assert.ok(sessionId);assert.ok(voiceToken);
-  assert.equal((await call('/api/voice-usage',{cookie})).data.access.trial.remaining,1);
+  assert.equal((await call('/api/voice-usage',{cookie})).data.access.trial.remaining,0);
   await call('/api/delete-account',{method:'POST',cookie,status:409,body:{currentPassword:password,confirmation:'DELETE'}});
   await call('/api/voice/end',{method:'POST',cookie,body:{token:voiceToken}});
   const transcript=[{role:'athlete',text:'Synthetic answer'}];

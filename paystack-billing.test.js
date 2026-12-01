@@ -183,3 +183,20 @@ test('owner history is protected, paginated and contains only explicit safe fiel
   await assert.rejects(f.billing.history({role:'owner'},{before:'invalid'}),{status:400});
   assert.deepEqual((await f.billing.history({role:'owner'},{before:result.payments[0].reference})).payments,[]);
 });
+
+
+test('terminal unpaid checkout with missing settlement fields can recover without granting payment',async t=>{
+  const f=await fixture(t);await f.billing.checkout(user,'starter');
+  f.setPayment({status:'abandoned',amount:10118,customer:null,currency:null,paid_at:null});
+  assert.deepEqual(await f.billing.recover(user),{retry:true});
+  assert.equal((await f.db.query('SELECT * FROM paystack_test_payments')).rows.length,0);
+  await f.billing.checkout(user,'starter');
+  assert.equal(f.calls.filter(x=>x.url.endsWith('/initialize')).length,2);
+});
+test('recovery rejects wrong reference or environment and pending payment',async t=>{
+  const f=await fixture(t);await f.billing.checkout(user,'starter');
+  for(const patch of [{status:'abandoned',reference:'wrong'},{status:'failed',domain:'live'},{status:'pending'}]){
+    f.setPayment(patch);await assert.rejects(f.billing.recover(user),{status:409});
+  }
+  assert.equal((await f.db.query('SELECT * FROM paystack_test_payments')).rows.length,0);
+});
