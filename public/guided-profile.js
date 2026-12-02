@@ -26,9 +26,18 @@ function setupGuidedProfile(profile){
  undecided.type='button';undecided.className='profile-home-link';undecided.textContent='I’m still deciding';
  field('postGradPlan').append(undecided);
  undecided.onclick=()=>{const input=byId('p_postGradPlan');input.value=undecided.textContent;input.dispatchEvent(new Event('input',{bubbles:true}));};
+ const payer=byId('p_remainingSponsor');
+ const noCosts=document.createElement('button');
+ noCosts.type='button';noCosts.className='btn secondary';noCosts.textContent='No remaining costs';
+ payer.before(noCosts);
+ noCosts.onclick=()=>{
+  payer.value=noCosts.textContent;
+  payer.dispatchEvent(new Event('input',{bubbles:true}));
+ };
  const selected=()=>Array.from(funding.querySelectorAll('input:checked'),input=>input.value);
  let fundingEdited=false;
  function update(){
+  noCosts.setAttribute('aria-pressed',String(payer.value===noCosts.textContent));
   const sources=selected(),sport=sources.includes('Athletic scholarship'),award=sources.some(value=>/scholarship|assistantship/i.test(value));
   field('sport').hidden=!sport;
   field('sportOther').hidden=!sport||byId('p_sport').value!=='Other';
