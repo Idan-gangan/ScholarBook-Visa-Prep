@@ -99,6 +99,7 @@ button,input,select,textarea{font:inherit}.hidden{display:none!important}.btn{bo
 <link rel="stylesheet" href="/owner-student-analytics.css">
 <link rel="stylesheet" href="/owner-mobile-diagnostics.css">
 <script src="/student-profile-flow.js"></script>
+<script src="/guided-profile.js"></script>
 <script src="/owner-command-center.js"></script>
 <script src="/owner-commercial.js"></script>
 <script src="/owner-student-analytics.js"></script>
@@ -338,10 +339,10 @@ button,input,select,textarea{font:inherit}.hidden{display:none!important}.btn{bo
     </section>
 
     <section id="profile" class="screen">
-      <div class="page-heading"><span class="eyebrow">YOUR PREPARATION STARTS HERE</span><h1>My Student Profile</h1><p class="muted">Save as you go. Your details personalise your lessons and interviews.</p></div>
-      <div class="notice">Keep this information accurate because the mock interviewer uses your profile as context. Do not enter passport numbers, DS-160 details, or upload sensitive financial documents in this prototype.</div>
+      <div class="page-heading"><span class="eyebrow">VISAATLAS</span><h1>Your interview profile</h1><p class="muted">Tell us about your plans so we can personalize your mock interview.</p></div>
+      <div class="notice">Leave out passport numbers, application IDs and bank details.</div>
       <div class="profile-journey" id="profileJourney"><div class="profile-journey-top"><div><span class="profile-journey-eyebrow">YOUR DETAILS</span><h2 id="profileStepTitle">Step 1 of 4 · Study plans</h2><p id="profileCompletionText">Add the details you know. You can save an incomplete profile.</p></div><span id="profileSaveState" class="profile-save-state" role="status">Profile loaded</span></div><nav class="profile-steps" aria-label="Profile sections"><button type="button" id="profileNav0" onclick="window.VisaAtlasStudentProfile.go(0)"><span>01</span> Study</button><button type="button" id="profileNav1" onclick="window.VisaAtlasStudentProfile.go(1)"><span>02</span> Funding</button><button type="button" id="profileNav2" onclick="window.VisaAtlasStudentProfile.go(2)"><span>03</span> Interview</button><button type="button" id="profileNav3" onclick="window.VisaAtlasStudentProfile.go(3)"><span>04</span> Background</button></nav></div>
-      <div class="card profile-form-shell"><div id="profileForm" class="formgrid"></div><div class="profile-save-bar"><button id="profileSaveButton" type="button" class="btn secondary" onclick="saveProfile()">Save my changes</button><button id="profileNextStep" type="button" class="btn primary" onclick="profileSaveAndNext()">Save &amp; continue</button><button id="profilePrevStep" type="button" class="btn profile-prev-button" onclick="window.VisaAtlasStudentProfile.previous()">Previous step</button><span id="profileStatus" class="small muted" role="status" aria-live="polite"></span></div></div><button type="button" class="btn profile-home-link" onclick="show('dashboard')">Back to home</button>
+      <div class="card profile-form-shell"><div id="profileForm" class="formgrid"></div><div class="profile-save-bar"><button id="profileSaveButton" hidden type="button" class="btn primary" onclick="finishProfile()">Finish profile</button><button id="profileNextStep" type="button" class="btn primary" onclick="profileSaveAndNext()">Continue</button><button id="profilePrevStep" type="button" class="btn profile-prev-button" onclick="window.VisaAtlasStudentProfile.previous()">Previous step</button><button id="profileMockButton" hidden type="button" class="btn primary" onclick="show('interview')">Go to mock interview</button><span id="profileStatus" class="small muted" role="status" aria-live="polite"></span></div></div><button type="button" class="btn profile-home-link" onclick="show('dashboard')">Back to home</button>
     </section>
     <section id="reports" class="screen">
       <div class="page-heading"><span class="eyebrow">LEARN FROM EVERY ATTEMPT</span><h1>Readiness Reports</h1><p class="muted">Review your coverage, find your next steps, and practise again.</p></div><div id="reportsList"></div>
@@ -446,7 +447,7 @@ function returnToSignIn(message=sessionMessage){
  $('deleteAccountDialog').close();clearDeleteAccountForm();
  for(const id of ['verificationPassword','verificationNewEmail'])$(id).value='';
  $('verificationStatus').textContent='';renderVerification();
- clearOwnerView();window.VisaAtlasStudentProfile?.reset();
+ clearTimeout(profileTimer);clearOwnerView();window.VisaAtlasStudentProfile?.reset();
  lessonFields.forEach(field=>$('learn_'+field).value='');$('learn_reflected').checked=false;
  guideOpen=false;$('welcomeGuide').classList.add('hidden');$('studentPlanner').classList.add('hidden');$('plannedInterviewDate').value='';$('plannerMessage').textContent='';
  for(const id of ['studentHome','studentHistory','profileForm','reportsList','athleteTable','managerTable','dashCards','nav','transcript','learn_transcript','athleteSelect','learn_athleteSelect'])$(id).replaceChildren();
@@ -754,19 +755,19 @@ async function renderProfile(){
  $('profileForm').innerHTML=countryList+
  '<div class="wide"><h2>Your study plans</h2><p>Save your progress anytime. Complete the required details before your mock interview. You can still use My Learning.</p></div>'+
  field('country','Home country','text','list="countryChoices" placeholder="Search countries"')+
- field('university','Full school / university name','text','placeholder="e.g. University of Alabama, not just Alabama"')+field('major','Subjects / Program / Research area')+
- `<div class="field"><label for="p_academicLevel">Study level you are going for</label><select id="p_academicLevel">${levelOptions(p.academicLevel)}</select></div>`+
+ field('university','Which school will you attend?','text','placeholder="e.g. University of Alabama, not just Alabama"')+field('major','What will you study?')+
+ `<div class="field"><label for="p_academicLevel">What level will you study?</label><select id="p_academicLevel">${levelOptions(p.academicLevel)}</select></div>`+
  select('studyStatus','Have you started at this school yet?',['Not started yet','Already studying there','Transferring to this school','Not sure yet'])+
- '<div class="wide" id="educationHistory"><h3 id="educationHistoryTitle">Previous education — optional</h3><div class="formgrid">'+
+ '<details class="wide" id="educationHistory"><summary id="educationHistoryTitle">Add previous education (optional)</summary><div class="formgrid">'+
  select('priorEducationStatus','Have you completed that stage?',['Completed','Still studying','Not sure'])+
- field('priorEducationYear','Completion or expected completion year','number','min="1900" max="2199" placeholder="e.g. 2025"')+'</div></div>'+
- '<div class="wide"><h2>Your funding</h2><p>Select all that apply, or choose “Not decided yet” if you are still confirming.</p><div class="formgrid">'+sources.map((source,i)=>`<label class="lesson-check"><input type="checkbox" name="fundingSource" value="${escapeHtml(source)}"${funding.includes(source)?' checked':''}> ${escapeHtml(source)}</label>`).join('')+'</div></div>'+
- select('sport','Sport — required for athletic scholarships; otherwise optional',profileChoices.sports)+field('sportOther','If Other, name your sport')+
+ field('priorEducationYear','Completion or expected completion year','number','min="1900" max="2199" placeholder="e.g. 2025"')+'</div></details>'+
+ '<div class="wide"><h2>Your funding</h2><p>Choose all that apply.</p><div class="formgrid">'+sources.map((source,i)=>`<label class="lesson-check"><input type="checkbox" name="fundingSource" value="${escapeHtml(source)}"${funding.includes(source)?' checked':''}> ${escapeHtml(source)}</label>`).join('')+'</div></div>'+
+ select('sport','Which sport do you compete in?',profileChoices.sports)+field('sportOther','If Other, name your sport')+
  '<div class="wide"><h3>What does your scholarship cover?</h3><p>Select only items confirmed in your award. Leave unconfirmed items unchecked.</p>'+['Tuition','Housing','Meals','Books','Health insurance','Travel','Other confirmed expenses'].map(item=>`<label class="lesson-check"><input type="checkbox" name="coverageItem" value="${escapeHtml(item)}"${String(p.coverageItems||'').split('; ').includes(item)?' checked':''}> ${escapeHtml(item)}</label>`).join('')+'</div>'+
  field('scholarship','Scholarship name or type — if applicable')+field('scholarshipCoverage','Award details / amounts — if applicable')+field('remainingSponsor','Who covers any remaining costs?')+
  '<section class="wide"><h2>Contact and interview details</h2><p>Required before your mock interview. Choose “Not booked yet” if you have no appointment location.</p><div class="formgrid">'+
- `<div class="field"><label for="p_phoneCountry">Phone calling country</label><select id="p_phoneCountry">${phoneOptions}</select></div>`+
- field('phone','Phone number — required','tel','autocomplete="tel" placeholder="Your number or full + international number"')+
+ `<div class="field"><label for="p_phoneCountry">Calling code</label><select id="p_phoneCountry">${phoneOptions}</select></div>`+
+ field('phone','Phone number','tel','autocomplete="tel" placeholder="Your number or full + international number"')+
  field('interviewDate','Interview date — optional','date','min="2000-01-01" max="2099-12-31"')+
  field('interviewCountry','Interview country','text','list="countryChoices" placeholder="Search countries"')+
  field('interviewCity','Embassy / consulate city','text','list="interviewCities" placeholder="e.g. Lagos — use your appointment location"')+
@@ -776,13 +777,14 @@ async function renderProfile(){
  select('previousRefusal','Previous U.S. visa refusal?',['No','Yes'])+
  field('previousAttempts','Number of previous applications','number','min="0"')+
  select('previousTravel','Previous U.S. travel?',['No','Yes'])+
- `<div class="field wide"><label for="p_postGradPlan">Plans after your studies — required</label><textarea id="p_postGradPlan" rows="3" placeholder="You can write: I’m still deciding.">${escapeHtml(p.postGradPlan)}</textarea></div>`+
+ `<div class="field wide"><label for="p_postGradPlan">What would you like to do after graduation?</label><textarea id="p_postGradPlan" rows="3" placeholder="Describe your plans in your own words">${escapeHtml(p.postGradPlan)}</textarea></div>`+
  '</div></section>';
  $('p_academicLevel').addEventListener('change',updateEducationFields);updateEducationFields();
  $('p_interviewCountry').addEventListener('change',()=>{$('p_interviewCity').value='';updateInterviewCities()});updateInterviewCities();
  window.VisaAtlasCountries?.enhance(profileChoices.countries);
  $('p_sport').addEventListener('change',()=>{$('p_sportOther').required=$('p_sport').value==='Other'});
  window.VisaAtlasStudentProfile?.setup();
+ window.setupGuidedProfile?.(p);
 }
 function updateEducationFields(){
  const level=window.VisaAtlasCurriculum.resolveLevel($('p_academicLevel').value);
@@ -795,18 +797,43 @@ function updateInterviewCities(){
  const posts=(profileChoices.interviewPosts?.posts||[]).filter(p=>p.countryCode===country?.code);
  $('interviewCities').innerHTML='<option value="Not booked yet"></option>'+posts.map(p=>`<option value="${escapeHtml(p.city)}">${p.studentWaitReported?'Confirm services with this post':'Student visa wait data unavailable — check official services'}</option>`).join('');
 }
-async function profileSaveAndNext(){
- const done=await saveProfile();
- if(done!==false)window.VisaAtlasStudentProfile?.go(window.VisaAtlasStudentProfile.getStep()+1);
+let profileTimer, profileWrites=Promise.resolve();
+function queueProfileSave(){
+ clearTimeout(profileTimer);
+ profileTimer=setTimeout(saveProfile,1000);
 }
-async function saveProfile(){
- const keys=["interviewDate","phone","phoneCountry","country","interviewCountry","interviewCity","sport","sportOther","university","major","academicLevel","scholarship","scholarshipCoverage","previousRefusal","previousAttempts","previousTravel","remainingSponsor","postGradPlan","studyStatus","priorEducationStatus","priorEducationYear"];
- const body={};keys.forEach(k=>body[k]=$("p_"+k).value);
- body.coverageItems=Array.from(document.querySelectorAll('input[name="coverageItem"]:checked')).map(el=>el.value).join('; ');
- body.fundingSources=Array.from(document.querySelectorAll('input[name="fundingSource"]:checked')).map(el=>el.value).join('; ');
- if(body.interviewCity)body.interviewLocation=body.interviewCity==='Not booked yet'?'Not booked yet':[body.interviewCity,body.interviewCountry].filter(Boolean).join(', ');
- try{ $("profileStatus").textContent="Saving…"; const saved=await api("/api/my-profile",{method:"PUT",body:JSON.stringify(body)}); athletes=await api("/api/athletes");renderAll();const missing=window.VisaAtlasProfile?.missing(saved)||[];$("profileStatus").textContent=missing.length?'Saved. Before your mock interview, complete: '+missing.join(', '):'Saved. Your profile is ready for mock practice.';window.VisaAtlasStudentProfile?.markSaved();return true; }
- catch(e){ $("profileStatus").textContent=e.message;return false; }
+async function profileSaveAndNext(){
+ const step=window.VisaAtlasStudentProfile.getStep();
+ if(await saveProfile() && window.VisaAtlasStudentProfile.getStep()===step)window.VisaAtlasStudentProfile.go(step+1);
+}
+async function finishProfile(){
+ if(!await saveProfile()||window.VisaAtlasStudentProfile.getStep()!==3)return;
+ const profile=window.VisaAtlasStudentProfile.snapshot(),missing=window.VisaAtlasProfile.missing(profile);
+ if(missing.length){$('profileStatus').textContent='Still needed: '+missing.join(', ');return;}
+ $('profileStatus').textContent='Your profile is ready. Practice explaining your choice of '+profile.major+' at '+profile.university+' and how you will fund your studies.';
+ $('profileMockButton').hidden=false;
+ $('profileSaveButton').hidden=true;
+}
+function saveProfile(){
+ clearTimeout(profileTimer);
+ const userId=me?.id,formInput=$('p_university');
+ const body=window.VisaAtlasStudentProfile.snapshot();
+ const current=()=>userId && me?.id===userId && $('p_university')===formInput;
+ const write=async()=>{
+  if(!current())return false;
+  try{
+   $('profileStatus').textContent='Saving…';
+   const saved=await api("/api/my-profile",{method:"PUT",body:JSON.stringify(body)});
+   if(!current())return false;
+   athletes=athletes.map(student=>student.id===saved.id?saved:student);
+   if(JSON.stringify(body)!==JSON.stringify(window.VisaAtlasStudentProfile.snapshot()))return false;
+   window.VisaAtlasStudentProfile?.markSaved();
+   $('profileStatus').textContent='Saved';
+   return true;
+  }catch(e){if(current())$('profileStatus').textContent=e.message;return false;}
+ };
+ profileWrites=profileWrites.then(write,write);
+ return profileWrites;
 }
 function readiness(score){if(!Number.isFinite(score))return "Not assessed";return score>=85?"Ready":score>=70?"Almost Ready":score>=55?"Needs Significant Prep":"High Concern"}
 function pill(score){if(!Number.isFinite(score))return '<span class="pill blue">Not assessed</span>';const c=score>=85?"green":score>=70?"amber":"red";return `<span class="pill ${c}">${readiness(score)}</span>`}

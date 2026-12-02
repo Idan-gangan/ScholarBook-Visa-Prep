@@ -3,7 +3,9 @@ const {missing}=require('../public/profile-requirements');
 const complete={country:'Nigeria',university:'Example University',major:'Biology',academicLevel:'Undergraduate',studyStatus:'Not started yet',phoneCountry:'NG',phone:'+2348031234567',interviewCountry:'Nigeria',interviewCity:'Not booked yet',postGradPlan:'I’m still deciding',previousRefusal:'No',previousTravel:'No',previousAttempts:0,fundingSources:'Family / guardian'};
 test('required fields accept honest uncertainty and reject missing history',()=>{
  assert.deepEqual(missing(complete),[]);
- for(const key of Object.keys(complete))assert.ok(missing({...complete,[key]:''}).length,key);
+ assert.deepEqual(missing({...complete,interviewCountry:''}),[]);
+ assert.ok(missing({...complete,interviewCity:'Lagos',interviewCountry:''}).includes('Interview country'));
+ for(const key of Object.keys(complete).filter(k=>k!=='interviewCountry'))assert.ok(missing({...complete,[key]:''}).length,key);
  assert.ok(missing({...complete,previousRefusal:'Yes'}).some(x=>x.includes('At least one')));
  assert.ok(missing({...complete,previousAttempts:1.2}).length);
 });

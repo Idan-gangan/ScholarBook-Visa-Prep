@@ -48,3 +48,8 @@
  #profile #profilePrevStep{margin-left:0}
  #profile .profile-save-state{font-size:10px}
 }
+#profile [hidden]{display:none!important}
+#profile .profile-stage>.formgrid{grid-template-columns:minmax(0,1fr)}
+#profile .profile-phone{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px}
+#profile .profile-form-shell,#profile .profile-journey{max-width:760px;box-sizing:border-box}
+#profile #educationHistory summary{cursor:pointer;color:#254e83;padding:10px 0}

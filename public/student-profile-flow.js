@@ -9,14 +9,10 @@
    const el=create('section','profile-stage wide');
    el.dataset.stage=String(number);
    const header=create('div','profile-stage-heading');
-   const eyebrow=create('span','profile-stage-eyebrow');eyebrow.textContent='STEP '+(number+1)+' OF 4';
    const h=create('h2');h.textContent=title;
    const p=create('p');p.textContent=description;
-   header.append(eyebrow,h,p);el.append(header);
+   header.append(h);if(description)header.append(p);el.append(header);
    return el;
- }
- function hint(stageEl,text){
-   const p=create('p','profile-help');p.textContent=text;stageEl.append(p);
  }
  function moveChildren(from,to,children){for(const node of children)to.append(node);}
  function updateSport(){
@@ -31,10 +27,11 @@
    const form=pick('profileForm');
    if(!form)return values;
    for(const el of form.querySelectorAll('[id^="p_"]')){
-     if(el.id)values[el.id.slice(2)]=el.value||'';
+     if(el.id&&!el.id.endsWith('_choice'))values[el.id.slice(2)]=el.value||'';
    }
    values.fundingSources=[...form.querySelectorAll('input[name="fundingSource"]:checked')].map(x=>x.value).join('; ');
    values.coverageItems=[...form.querySelectorAll('input[name="coverageItem"]:checked')].map(x=>x.value).join('; ');
+   root.applyProfileAnswers?.(values);
    return values;
  }
  function progress(){
@@ -60,6 +57,8 @@
      else nav.removeAttribute('aria-current');
    }
    const title=pick('profileStepTitle');if(title)title.textContent='Step '+(stage+1)+' of 4 · '+names[stage];
+   const finish=pick('profileSaveButton');if(finish)finish.hidden=stage!==3;
+   const mock=pick('profileMockButton');if(mock)mock.hidden=true;
    const prev=pick('profilePrevStep');if(prev)prev.hidden=stage===0;
    const next=pick('profileNextStep');if(next)next.hidden=stage===3;
    if(scroll)pick('profileJourney')?.scrollIntoView?.({behavior:'smooth',block:'start'});
@@ -75,15 +74,14 @@
    const fundingIndex=current.indexOf(funding);
    const contactIndex=current.indexOf(contact);
    if(fundingIndex<0||contactIndex<=fundingIndex)return false;
-   const stage0=section(0,'Your study plans','Your school, course and education history.');
-   const stage1=section(1,'Funding and sport','Choose confirmed support and explain any remaining costs.');
-   const stage2=section(2,'Contact and interview','Use your real phone and consulate details. You can say Not booked yet.');
-   const stage3=section(3,'Your background and goals','Explain your previous applications and your genuine plans after studying.');
+   const stage0=section(0,'Your studies','');
+   const stage1=section(1,'How will you pay for your studies?','Choose all that apply.');
+   const stage2=section(2,'Your interview','');
+   const stage3=section(3,'Your background','');
    const general=current.slice(0,fundingIndex);
    const finance=current.slice(fundingIndex,contactIndex);
    const grid0=create('div','formgrid');moveChildren(form,grid0,general);stage0.append(grid0);
    const grid1=create('div','formgrid');moveChildren(form,grid1,finance);stage1.append(grid1);
-   hint(stage1,'If a scholarship covers every confirmed expense, state that no costs remain. Otherwise, say who pays the balance. Only select items your award actually covers.');
    const inner=contact.querySelector('.formgrid');
    if(!inner)return false;
    const backgroundStart=[...inner.children].findIndex(x=>x.querySelector?.('#p_previousRefusal'));
@@ -92,7 +90,6 @@
    const backgroundChildren=[...inner.children].slice(backgroundStart);
    const grid2=create('div','formgrid');moveChildren(inner,grid2,contactChildren);stage2.append(grid2);
    const grid3=create('div','formgrid');moveChildren(inner,grid3,backgroundChildren);stage3.append(grid3);
-   hint(stage3,'Count all your previous U.S. visa applications, including refusals. For future plans, enter a genuine goal or write “I’m still deciding.” A placeholder like “nil” does not give the interviewer useful context.');
    contact.remove();
    form.append(stage0,stage1,stage2,stage3);
    for(const input of form.querySelectorAll('input,select,textarea')){
@@ -108,5 +105,5 @@
  function changed(){dirty=true;updateSport();progress();}
  function markSaved(){dirty=false;progress();}
  function reset(){dirty=false;ready=false;stage=0;}
- root.VisaAtlasStudentProfile={setup,previous:()=>switchTo(stage-1),go:switchTo,markSaved,reset,hasUnsaved:()=>dirty,snapshot,progress,getStep:()=>stage};
+ root.VisaAtlasStudentProfile={setup,changed,previous:()=>switchTo(stage-1),go:switchTo,markSaved,reset,hasUnsaved:()=>dirty,snapshot,progress,getStep:()=>stage};
 })(window);
