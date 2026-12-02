@@ -669,3 +669,16 @@ test('interview feedback presentation uses one live region, retry control and co
  assert.match(html,/id="stopBtn" onclick="endInterviewAndGenerate\(\)"/);
  assert.equal(f.elements.get('feedbackBtn').disabled,false,'fixture starts without native HTML boolean attribute interpretation');
 });
+
+test('interview city menu follows the country and preserves an unlisted saved city',()=>{
+ const f=fixture();
+ f.ctx.cityChoices={countries:[{name:'Nigeria',code:'NG'},{name:'Kenya',code:'KE'}],interviewPosts:require('../interview-posts.json')};
+ f.run("profileChoices=cityChoices;$('p_interviewCountry').value='Nigeria';$('p_interviewCity').value='Lagos';updateInterviewCities()");
+ const menu=f.elements.get('profileCityMenu'),input=f.elements.get('p_interviewCity');
+ assert.equal(menu.value,'Lagos');assert.match(menu.innerHTML,/Abuja/);assert.equal(input.hidden,true);
+ menu.value='Abuja';menu.onchange();assert.equal(input.value,'Abuja');
+ f.run("$('p_interviewCountry').value='Kenya';$('p_interviewCity').value='';updateInterviewCities()");
+ assert.match(menu.innerHTML,/Nairobi/);assert.doesNotMatch(menu.innerHTML,/Abuja|Lagos/);
+ input.value='Previously saved city';f.run('updateInterviewCities()');
+ assert.equal(menu.value,'__other');assert.equal(input.hidden,false);assert.equal(input.value,'Previously saved city');
+});

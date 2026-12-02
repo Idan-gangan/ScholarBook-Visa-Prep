@@ -614,9 +614,10 @@ async function boot(){
  await loadLesson();await refreshVoiceUsage();
 }
 function levelOptions(current){
+ const labels={Undergraduate:"College degree (associate’s or bachelor’s)", "Master’s":"Master’s degree", "Freshman / First year":"First year of college"};
  const values=["",...window.VisaAtlasCurriculum.studyLevels];
  if(current && !values.includes(current))values.push(current);
- return values.map(value=>`<option value="${escapeHtml(value)}"${value===(current||"")?' selected':''}>${escapeHtml(value||"Select academic level")}</option>`).join("");
+ return values.map(value=>`<option value="${escapeHtml(value)}"${value===(current||"")?' selected':''}>${escapeHtml(labels[value]||value||"Choose your program")}</option>`).join("");
 }
 let ownerData=null, ownerTab='accounts', ownerPage=1, ownerEditTarget=null, ownerSaving=false;
 const ownerRoles=[['athlete','Student'],['coach','Coach'],['supervisor','Supervisor'],['manager','Manager']];
@@ -756,27 +757,26 @@ async function renderProfile(){
  '<div class="wide"><h2>Your study plans</h2><p>Save your progress anytime. Complete the required details before your mock interview. You can still use My Learning.</p></div>'+
  field('country','Home country','text','list="countryChoices" placeholder="Search countries"')+
  field('university','Which school will you attend?','text','placeholder="e.g. University of Alabama, not just Alabama"')+field('major','What will you study?')+
- `<div class="field"><label for="p_academicLevel">What level will you study?</label><select id="p_academicLevel">${levelOptions(p.academicLevel)}</select></div>`+
+ `<div class="field"><label for="p_academicLevel">What kind of program will you start in the U.S.?</label><select id="p_academicLevel">${levelOptions(p.academicLevel)}</select></div>`+
  select('studyStatus','Have you started at this school yet?',['Not started yet','Already studying there','Transferring to this school','Not sure yet'])+
- '<details class="wide" id="educationHistory"><summary id="educationHistoryTitle">Add previous education (optional)</summary><div class="formgrid">'+
- select('priorEducationStatus','Have you completed that stage?',['Completed','Still studying','Not sure'])+
- field('priorEducationYear','Completion or expected completion year','number','min="1900" max="2199" placeholder="e.g. 2025"')+'</div></details>'+
+ '<details open class="wide" id="educationHistory"><summary id="educationHistoryTitle">Add previous education (optional)</summary><div class="formgrid">'+
+ select('priorEducationStatus','Have you finished this part of your education?',['Completed','Still studying','Not sure'])+
+ field('priorEducationYear','What year did you finish, or when do you expect to finish?','number','min="1900" max="2199" placeholder="e.g. 2025"')+'</div></details>'+
  '<div class="wide"><h2>Your funding</h2><p>Choose all that apply.</p><div class="formgrid">'+sources.map((source,i)=>`<label class="lesson-check"><input type="checkbox" name="fundingSource" value="${escapeHtml(source)}"${funding.includes(source)?' checked':''}> ${escapeHtml(source)}</label>`).join('')+'</div></div>'+
  select('sport','Which sport do you compete in?',profileChoices.sports)+field('sportOther','If Other, name your sport')+
  '<div class="wide"><h3>What does your scholarship cover?</h3><p>Select only items confirmed in your award. Leave unconfirmed items unchecked.</p>'+['Tuition','Housing','Meals','Books','Health insurance','Travel','Other confirmed expenses'].map(item=>`<label class="lesson-check"><input type="checkbox" name="coverageItem" value="${escapeHtml(item)}"${String(p.coverageItems||'').split('; ').includes(item)?' checked':''}> ${escapeHtml(item)}</label>`).join('')+'</div>'+
- field('scholarship','Scholarship name or type — if applicable')+field('scholarshipCoverage','Award details / amounts — if applicable')+field('remainingSponsor','Who covers any remaining costs?')+
+ field('scholarshipCoverage','How much is your scholarship worth? (if you know)')+field('remainingSponsor','Who covers any remaining costs?')+
  '<section class="wide"><h2>Contact and interview details</h2><p>Required before your mock interview. Choose “Not booked yet” if you have no appointment location.</p><div class="formgrid">'+
  `<div class="field"><label for="p_phoneCountry">Calling code</label><select id="p_phoneCountry">${phoneOptions}</select></div>`+
  field('phone','Phone number','tel','autocomplete="tel" placeholder="Your number or full + international number"')+
  field('interviewDate','Interview date — optional','date','min="2000-01-01" max="2099-12-31"')+
  field('interviewCountry','Interview country','text','list="countryChoices" placeholder="Search countries"')+
- field('interviewCity','Embassy / consulate city','text','list="interviewCities" placeholder="e.g. Lagos — use your appointment location"')+
- '<datalist id="interviewCities"><option value="Not booked yet"></option><option value="Other / enter city"></option></datalist>'+
+ '<div class="field"><label for="profileCityMenu">Which city is your interview in?</label><select id="profileCityMenu"></select><label hidden id="otherCityLabel" for="p_interviewCity">Type the city on your appointment</label><input hidden id="p_interviewCity" value="'+escapeHtml(p.interviewCity)+'"></div>'+
  '<p class="wide small">Choose your actual appointment city. Suggestions are not a guarantee of visa services or appointments. <a href="https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/global-visa-wait-times.html" target="_blank" rel="noopener noreferrer">Check official post information</a>.</p>'+
  
- select('previousRefusal','Previous U.S. visa refusal?',['No','Yes'])+
- field('previousAttempts','Number of previous applications','number','min="0"')+
- select('previousTravel','Previous U.S. travel?',['No','Yes'])+
+ select('previousRefusal','Have you ever been denied a U.S. visa?',['No','Yes'])+
+ field('previousAttempts','How many times have you applied for a U.S. visa?','number','min="0"')+
+ select('previousTravel','Have you ever visited the U.S.?',['No','Yes'])+
  `<div class="field wide"><label for="p_postGradPlan">What would you like to do after graduation?</label><textarea id="p_postGradPlan" rows="3" placeholder="Describe your plans in your own words">${escapeHtml(p.postGradPlan)}</textarea></div>`+
  '</div></section>';
  $('p_academicLevel').addEventListener('change',updateEducationFields);updateEducationFields();
@@ -792,10 +792,17 @@ function updateEducationFields(){
  $('educationHistoryTitle').textContent=level==='undergraduate'?'Your high-school education — optional':level==='masters'?'Your bachelor’s degree — optional':'Your most recent degree — optional';
 }
 function updateInterviewCities(){
- // Suggestions are not a claim of appointment availability. Other cities remain editable.
  const country=profileChoices.countries.find(c=>c.name===$('p_interviewCountry').value);
- const posts=(profileChoices.interviewPosts?.posts||[]).filter(p=>p.countryCode===country?.code);
- $('interviewCities').innerHTML='<option value="Not booked yet"></option>'+posts.map(p=>`<option value="${escapeHtml(p.city)}">${p.studentWaitReported?'Confirm services with this post':'Student visa wait data unavailable — check official services'}</option>`).join('');
+ const cities=(profileChoices.interviewPosts?.posts||[]).filter(post=>post.countryCode===country?.code).map(post=>post.city).sort();
+ const input=$('p_interviewCity'),menu=$('profileCityMenu');
+ const current=input.value||'';
+ const saved=current==='Not booked yet'?'':current;
+ menu.innerHTML='<option value="">Choose a city</option>'+cities.map(city=>'<option value="'+escapeHtml(city)+'">'+escapeHtml(city)+'</option>').join('')+'<option value="__other">My city isn’t listed</option>';
+ menu.value=saved&&!cities.includes(saved)?'__other':saved;
+ menu.disabled=!country&&!saved;
+ function showCustom(){input.hidden=menu.value!=='__other';$('otherCityLabel').hidden=input.hidden;}
+ showCustom();
+ menu.onchange=()=>{input.value=menu.value==='__other'?'':menu.value;showCustom();if(!input.hidden)input.focus();};
 }
 let profileTimer, profileWrites=Promise.resolve();
 function queueProfileSave(){

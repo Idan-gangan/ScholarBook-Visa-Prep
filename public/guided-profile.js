@@ -32,16 +32,16 @@ function setupGuidedProfile(profile){
   const sources=selected(),sport=sources.includes('Athletic scholarship'),award=sources.some(value=>/scholarship|assistantship/i.test(value));
   field('sport').hidden=!sport;
   field('sportOther').hidden=!sport||byId('p_sport').value!=='Other';
-  for(const el of [coverage,field('scholarship'),field('scholarshipCoverage'),field('remainingSponsor')])el.hidden=!award;
+  for(const el of [coverage,field('scholarshipCoverage'),field('remainingSponsor')])el.hidden=!award;
   for(const key of ['interviewDate','interviewCountry','interviewCity'])field(key).hidden=booked.value!=='yes';
   const note=field('interviewCity').parentElement.querySelector('p.small');if(note)note.hidden=booked.value!=='yes';
-  for(const key of ['previousRefusal','previousAttempts'])field(key).hidden=applied.value!=='yes';
+  for(const key of ['previousRefusal','previousAttempts','previousTravel'])field(key).hidden=applied.value!=='yes';
  }
  window.applyProfileAnswers=values=>{
   if(fundingEdited){
    const sources=selected();
    if(!sources.includes('Athletic scholarship')){values.sport='';values.sportOther='';}
-   if(!sources.some(value=>/scholarship|assistantship/i.test(value))){for(const key of ['scholarship','scholarshipCoverage','remainingSponsor','coverageItems'])values[key]='';}
+   if(!sources.some(value=>/scholarship|assistantship/i.test(value))){for(const key of ['scholarshipCoverage','remainingSponsor','coverageItems'])values[key]='';}
   }
   if(booked.value==='no'){values.interviewCity='Not booked yet';values.interviewDate='';values.interviewCountry='';}
   if(applied.value==='no'){values.previousAttempts='0';values.previousRefusal='No';}
