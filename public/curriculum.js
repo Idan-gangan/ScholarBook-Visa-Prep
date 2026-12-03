@@ -137,13 +137,13 @@ const lessons=[
   }
 ];
 // These paths describe preparation topics, not visa eligibility rules.
-lessons.studyLevels = ['High school', 'Undergraduate', "Master’s", 'PhD / Doctorate', 'Other'];
+lessons.studyLevels = ['High school', 'Associate degree', 'Bachelor’s degree', "Master’s", 'PhD / Doctorate', 'Other'];
 lessons.resolveLevel = function(value){
  const v=String(value||'').toLowerCase();
  if(/high.?school|secondary/.test(v))return 'high-school';
  if(/ph\.?d|doctor/.test(v))return 'phd';
  if(/master|msc|mba|m\.s\.|m\.a\./.test(v))return 'masters';
- if(/undergrad|bachelor|freshman|sophomore|junior|senior|first year|second year|third year|fourth year/.test(v))return 'undergraduate';
+ if(/associate|undergrad|bachelor|freshman|sophomore|junior|senior|first year|second year|third year|fourth year/.test(v))return 'undergraduate';
  return 'unspecified';
 };
 lessons.levelTopics = {

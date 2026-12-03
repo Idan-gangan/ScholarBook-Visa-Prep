@@ -284,7 +284,7 @@ test('student labels and study-level choices preserve legacy profile values safe
  assert.match(f.elements.get('athleteTable').innerHTML,/Latest feedback/);
  assert.match(f.elements.get('managerTable').innerHTML,/<th>Student<\/th>/);
  const options=f.run('levelOptions("Graduate")');
- for(const name of ['High school','Undergraduate','Master’s','PhD / Doctorate'])assert.ok(options.includes(name));
+ for(const name of ['High school','Associate degree','Bachelor’s degree','Master’s','PhD / Doctorate'])assert.ok(options.includes(name));
  assert.match(options,/value="Graduate" selected/);
  f.ctx.oldValue='<img src=x>';
  assert.doesNotMatch(f.run('levelOptions(oldValue)'),/<img/);
@@ -695,4 +695,14 @@ test('incomplete student lands on profile, cannot navigate to practice, and unlo
  f.run("show('interview')");
  assert.equal(f.elements.get('interview').classList.contains('on'),true);
  assert.equal(f.elements.get('profileRequiredNotice').hidden,true);
+});
+
+test('qualification choices separate degree from year and preserve legacy answers without offering them again',()=>{
+ const f=fixture();const fresh=f.run('levelOptions("")');
+ assert.doesNotMatch(fresh,/First year|Freshman|Undergraduate/);
+ assert.match(fresh,/Associate degree/);assert.match(fresh,/Bachelor’s degree/);
+ const old=f.run('levelOptions("Freshman / First year")');
+ assert.match(old,/selected hidden>Choose your degree/);
+ assert.equal(require('../public/curriculum').resolveLevel('Associate degree'),'undergraduate');
+ assert.equal(require('../public/curriculum').resolveLevel('Bachelor’s degree'),'undergraduate');
 });
