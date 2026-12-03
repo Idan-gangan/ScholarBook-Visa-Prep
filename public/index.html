@@ -632,11 +632,13 @@ async function boot(){
  await loadLesson();await refreshVoiceUsage();
 }
 function levelOptions(current){
- const labels={Undergraduate:"College degree (associate’s or bachelor’s)", "Master’s":"Master’s degree", "Freshman / First year":"First year of college"};
+ const labels={'High school':'High school diploma','Associate degree':'Associate degree (usually 2 years)','Bachelor’s degree':'Bachelor’s degree (usually 4 years)',"Master’s":"Master’s degree",Other:'Other / Not sure'};
  const values=["",...window.VisaAtlasCurriculum.studyLevels];
- if(current && !values.includes(current))values.push(current);
- return values.map(value=>`<option value="${escapeHtml(value)}"${value===(current||"")?' selected':''}>${escapeHtml(labels[value]||value||"Choose your program")}</option>`).join("");
+ const legacy=current&&!values.includes(current);
+ const saved=legacy?`<option value="${escapeHtml(current)}" selected hidden>Choose your degree — update your previous answer</option>`:'';
+ return saved+values.map(value=>`<option value="${escapeHtml(value)}"${value===(current||"")?' selected':''}>${escapeHtml(labels[value]||value||"Choose your qualification")}</option>`).join("");
 }
+
 let ownerData=null, ownerTab='accounts', ownerPage=1, ownerEditTarget=null, ownerSaving=false;
 const ownerRoles=[['athlete','Student'],['coach','Coach'],['supervisor','Supervisor'],['manager','Manager']];
 const ownerRoleLabel=role=>role==='owner'?'Owner':ownerRoles.find(r=>r[0]===role)?.[1]||role||'Unknown';
@@ -772,11 +774,11 @@ async function renderProfile(){
  const funding=String(p.fundingSources||'').split('; ').filter(Boolean);
  const sources=[...profileChoices.fundingSources,...funding.filter(v=>!profileChoices.fundingSources.includes(v))];
  $('profileForm').innerHTML=countryList+
- '<div class="wide"><h2>Your study plans</h2><p>Save your progress anytime. Complete the required details before your mock interview. You can still use My Learning.</p></div>'+
+ '<div class="wide"><h2>Your study plans</h2><p>Save your progress anytime. Complete the required details to unlock learning and practice.</p></div>'+
  field('country','Home country','text','list="countryChoices" placeholder="Search countries"')+
  field('university','Which school will you attend?','text','placeholder="e.g. University of Alabama, not just Alabama"')+field('major','What will you study?')+
- `<div class="field"><label for="p_academicLevel">What kind of program will you start in the U.S.?</label><select id="p_academicLevel">${levelOptions(p.academicLevel)}</select></div>`+
- select('studyStatus','Have you started at this school yet?',['Not started yet','Already studying there','Transferring to this school','Not sure yet'])+
+ `<div class="field"><label for="p_academicLevel">What qualification will you study for in the U.S.?</label><select id="p_academicLevel">${levelOptions(p.academicLevel)}</select><small>Choose the degree or diploma on your admission letter. Your year of study is a separate question.</small></div>`+
+ select('studyStatus','Are you starting for the first time, transferring, or already studying?',['Starting college for the first time','Transferring to this school','Already studying there','Not started yet','Not sure yet'])+
  '<details open class="wide" id="educationHistory"><summary id="educationHistoryTitle">Add previous education (optional)</summary><div class="formgrid">'+
  select('priorEducationStatus','Have you finished this part of your education?',['Completed','Still studying','Not sure'])+
  field('priorEducationYear','What year did you finish, or when do you expect to finish?','number','min="1900" max="2199" placeholder="e.g. 2025"')+'</div></details>'+
