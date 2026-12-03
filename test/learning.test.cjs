@@ -361,10 +361,11 @@ test('tutor gets teaching instructions and saved context, never mock-only instru
  assert.equal(context.profile.email,undefined);
  assert.match(session.instructions,/learning tutor/);assert.match(session.instructions,/I enjoy ecology/);assert.doesNotMatch(session.instructions,/Do not coach during the interview/);assert.equal(session.audio.input.turn_detection.create_response,false);assert.equal(session.audio.input.turn_detection.interrupt_response,false);
 });
-test('incomplete profile blocks mock before spending; learning remains accessible and drafts save',async()=>{
+test('incomplete profile blocks mock and tutor before spending; drafts still save',async()=>{
  const h=harness();h.db.athletes[0].phone='';
  const blocked=await h.request('POST','/api/realtime-session?athleteId=s1','v=0\r\noffer');assert.equal(blocked.status,422);assert.match(blocked.body.error,/Phone number/);assert.equal(h.calls.length,0);
- assert.equal((await h.request('POST','/api/realtime-session?athleteId=s1&mode=learn&lesson=study-purpose','v=0\r\noffer')).status,200);
+ assert.equal((await h.request('POST','/api/realtime-session?athleteId=s1&mode=learn&lesson=study-purpose','v=0\r\noffer')).status,422);
+ assert.equal(h.calls.length,0);
  const saved=await h.request('PUT','/api/my-profile',{interviewCountry:'Nigeria',interviewCity:'Lagos',previousAttempts:''});assert.equal(saved.status,200);assert.equal(saved.body.profileStatus,'Incomplete');assert.equal(saved.body.interviewLocation,'Lagos, Nigeria');
  assert.equal((await h.request('PUT','/api/my-profile',{previousAttempts:-1})).status,400);
  assert.equal((await h.request('PUT','/api/my-profile',{previousAttempts:'abc'})).status,400);

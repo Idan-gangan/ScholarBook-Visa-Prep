@@ -108,6 +108,7 @@ button,input,select,textarea{font:inherit}.hidden{display:none!important}.btn{bo
 <link rel="stylesheet" href="/home.css">
 <link rel="stylesheet" href="/student-dashboard-v2.css?v=20261121-trial1">
 <style>.language-choice{border:2px solid #3767ce;margin:20px 0;padding:20px;background:#f3f7ff}.language-choice h2{margin-top:0}.language-choice select{width:100%;min-height:44px}.language-choice .field{min-width:0}.language-choice p{overflow-wrap:anywhere}</style>
+<style>#nav [hidden],.profile-home-link[hidden],#profileRequiredNotice[hidden]{display:none!important}</style>
 </head>
 <body>
 <div id="welcome" class="welcome">
@@ -339,6 +340,7 @@ button,input,select,textarea{font:inherit}.hidden{display:none!important}.btn{bo
     </section>
 
     <section id="profile" class="screen">
+      <div id="profileRequiredNotice" class="card" hidden role="status"><h2>Complete your profile to get started</h2><p>Tell us about your school, studies and funding so we can personalise your preparation. Complete the required answers below to unlock learning and mock interviews. Your saved answers will be here when you return.</p></div>
       <div class="page-heading"><span class="eyebrow">VISAATLAS</span><h1>Your interview profile</h1><p class="muted">Tell us about your plans so we can personalize your mock interview.</p></div>
       <div class="notice">Leave out passport numbers, application IDs and bank details.</div>
       <div class="profile-journey" id="profileJourney"><div class="profile-journey-top"><div><span class="profile-journey-eyebrow">YOUR DETAILS</span><h2 id="profileStepTitle">Step 1 of 4 · Study plans</h2><p id="profileCompletionText">Add the details you know. You can save an incomplete profile.</p></div><span id="profileSaveState" class="profile-save-state" role="status">Profile loaded</span></div><nav class="profile-steps" aria-label="Profile sections"><button type="button" id="profileNav0" onclick="window.VisaAtlasStudentProfile.go(0)"><span>01</span> Study</button><button type="button" id="profileNav1" onclick="window.VisaAtlasStudentProfile.go(1)"><span>02</span> Funding</button><button type="button" id="profileNav2" onclick="window.VisaAtlasStudentProfile.go(2)"><span>03</span> Interview</button><button type="button" id="profileNav3" onclick="window.VisaAtlasStudentProfile.go(3)"><span>04</span> Background</button></nav></div>
@@ -579,7 +581,22 @@ function navIcon(id){
  const paths={learning:'M3 4h7l2 2 2-2h7v16h-7l-2 2-2-2H3Z M12 6v16',profile:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21v-2a8 8 0 0 1 16 0v2',dashboard:'M3 3h7v7H3Z M14 3h7v7h-7Z M3 14h7v7H3Z M14 14h7v7h-7Z',interview:'M4 3h16v13H9l-5 5Z',reports:'M5 3h10l4 4v14H5Z M14 3v5h5 M9 12h6 M9 16h6',manager:'M3 5h18v16H3Z M8 5V2h8v3 M3 11h18',account:'M5 10h14v11H5Z M8 10V7a4 4 0 0 1 8 0v3'};
  return `<span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${paths[id]||paths.learning}"/></svg></span>`;
 }
+function needsProfileSetup(){
+ if(me?.role!=='athlete')return false;
+ const profile=athletes.find(a=>a.userId===me.id);
+ return !profile||window.VisaAtlasProfile.missing(profile).length>0;
+}
+function updateProfileGate(){
+ const required=needsProfileSetup();
+ $('profileRequiredNotice').hidden=!required;
+ document.querySelectorAll('#nav [data-screen]').forEach(button=>{
+  button.hidden=required&&!['profile','account'].includes(button.dataset.screen);
+ });
+ document.querySelectorAll('#nav a,.profile-home-link').forEach(link=>link.hidden=required);
+}
 function show(id,el){
+ if(needsProfileSetup()&&!['profile','account'].includes(id))id='profile';
+ updateProfileGate();
  if(id==='owner' && me?.role!=='owner')return;
  if(id!=='profile' && $('profile').classList.contains('on') && window.VisaAtlasStudentProfile?.hasUnsaved() && !confirm('You have unsaved profile changes. Leave without saving?'))return;
  if(id!=='owner')$('ownerPassword').value='';
@@ -596,8 +613,9 @@ async function boot(){
   ["welcome","login","registration","app"].forEach(id=>$(id).classList.add("hidden"));
   $("password").value="";return;
  }
- if(typeof URLSearchParams!=="undefined" && new URLSearchParams(location.search).get("next")==="billing"){const plan=new URLSearchParams(location.search).get("plan");location.replace("/billing.html"+(["starter","standard"].includes(plan)?"?plan="+plan:""));return;}
- if(typeof URLSearchParams!=="undefined" && new URLSearchParams(location.search).get("next")==="review"){location.replace("/share-review.html");return;} athletes=await api("/api/athletes"); reports=await api("/api/reports");
+ athletes=await api("/api/athletes");
+ if(!needsProfileSetup() && typeof URLSearchParams!=="undefined" && new URLSearchParams(location.search).get("next")==="billing"){const plan=new URLSearchParams(location.search).get("plan");location.replace("/billing.html"+(["starter","standard"].includes(plan)?"?plan="+plan:""));return;}
+ if(!needsProfileSetup() && typeof URLSearchParams!=="undefined" && new URLSearchParams(location.search).get("next")==="review"){location.replace("/share-review.html");return;} reports=await api("/api/reports");
  ["welcome","login","registration"].forEach(id=>$(id).classList.add("hidden"));$("password").value="";$("app").classList.remove("hidden");$("who").textContent=me.name;$("role").textContent=me.role==="athlete"?"Student":me.role==='owner'?'Owner':me.role;
  $("accountAvatar").textContent=String(me.name||'S').trim().split(/\s+/).slice(0,2).map(part=>part[0]||'').join('').toUpperCase();
  $('app').classList.toggle('owner-mode',me.role==='owner');
@@ -835,6 +853,7 @@ function saveProfile(){
    athletes=athletes.map(student=>student.id===saved.id?saved:student);
    if(JSON.stringify(body)!==JSON.stringify(window.VisaAtlasStudentProfile.snapshot()))return false;
    window.VisaAtlasStudentProfile?.markSaved();
+   updateProfileGate();
    $('profileStatus').textContent='Saved';
    return true;
   }catch(e){if(current())$('profileStatus').textContent=e.message;return false;}
@@ -1211,6 +1230,7 @@ function voiceEvent(v,ev){
   }
 }
 async function startVoice(mode="mock",consented=false){
+ if(needsProfileSetup()){show("profile");return;}
   if(voice)return;
   if(reportGenerating){$("evalStatus").textContent="Please wait for your report before starting another session.";return}
   if(!consented){return requestVoiceConsent(mode,()=>startVoice(mode,true));}

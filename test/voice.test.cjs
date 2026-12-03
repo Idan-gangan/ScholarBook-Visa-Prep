@@ -6,7 +6,7 @@ const code=html.slice(html.indexOf('// Voice lifecycle:'),html.indexOf('async fu
 function setup(){
  const els=new Map(),sent=[],lines=[],timers=new Map();let next=0;
  const track={enabled:false,stop(){this.stopped=true}};
- const ctx=vm.createContext({window:{addEventListener(){}},sessionVersion:0,me:{id:"u1"},VisaAtlasLanguages:require("../public/practice-languages"),console,AbortController,JSON,confirm:()=>true,refreshVoiceUsage(){},navigator:{},RTCPeerConnection:function(){},setTimeout:fn=>{timers.set(++next,fn);return next},clearTimeout:id=>timers.delete(id),$:id=>{if(!els.has(id))els.set(id,{value:'athlete1',dataset:{},replaceChildren(){}});return els.get(id)},addLine:(role,text)=>lines.push({role,text}),api:async()=>({ok:true}),fetch(){}});
+ const ctx=vm.createContext({window:{addEventListener(){}},needsProfileSetup:()=>false,sessionVersion:0,me:{id:"u1"},VisaAtlasLanguages:require("../public/practice-languages"),console,AbortController,JSON,confirm:()=>true,refreshVoiceUsage(){},navigator:{},RTCPeerConnection:function(){},setTimeout:fn=>{timers.set(++next,fn);return next},clearTimeout:id=>timers.delete(id),$:id=>{if(!els.has(id))els.set(id,{value:'athlete1',dataset:{},replaceChildren(){}});return els.get(id)},addLine:(role,text)=>lines.push({role,text}),api:async()=>({ok:true}),fetch(){}});
  ctx.requestVoiceConsent=(mode,agree)=>agree();
  // The voice-only test harness excludes report generation, so stub the handoff.
  ctx.generatedReports=0;
@@ -125,7 +125,8 @@ test('ending while connection is being created closes the late server call witho
  s.ctx.RTCPeerConnection=class{addTrack(){}createDataChannel(){return {addEventListener(){},close(){}}}async createOffer(){return {sdp:'v=0'}}async setLocalDescription(){}async setRemoteDescription(){throw Error('Stopped session must not connect');}close(){}};
  s.ctx.fetch=()=>{requested=true;return new Promise(r=>resolve=r);};
  const pending=s.run('startVoice()');
- while(!requested)await new Promise(r=>setImmediate(r));
+ for(let attempt=0;!requested&&attempt<100;attempt++)await new Promise(r=>setImmediate(r));
+ assert.equal(requested,true,"voice startup must reach the server request");
  s.run('stopVoice()');
  resolve({ok:true,text:async()=> 'answer',headers:{get:name=>name==='X-Voice-Token'?token:'480'}});
  await pending;

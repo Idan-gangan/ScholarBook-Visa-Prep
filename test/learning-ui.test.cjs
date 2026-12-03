@@ -9,9 +9,9 @@ function fixture(){
  function element(){const classes=new Set();return {style:{},value:'',textContent:'',innerHTML:'',disabled:false,checked:false,children:[],dataset:{},classList:{add:x=>classes.add(x),remove:x=>classes.delete(x),contains:x=>classes.has(x),toggle:(x,on)=>on?classes.add(x):classes.delete(x)},querySelectorAll(){return []},setAttribute(){},addEventListener(){},append(...items){this.children.push(...items)},appendChild(item){this.children.push(item)},replaceChildren(...items){this.children=items;if(items[0]?.value)this.value=items[0].value},pause(){},focus(){},showModal(){this.open=true},close(){this.open=false}}}
  for(const match of html.matchAll(/id="([^"]+)"/g))elements.set(match[1],element());
  const document={getElementById:id=>{if(!elements.has(id)){if(id.startsWith('p_')||['educationHistory','educationHistoryTitle','interviewCities'].includes(id))elements.set(id,element());else throw new Error('Missing DOM element '+id);}return elements.get(id)},querySelector:selector=>{if(!elements.has(selector))elements.set(selector,element());return elements.get(selector)},querySelectorAll:selector=>selector==='.screen'?['learning','dashboard','interview','profile','reports','manager'].map(id=>elements.get(id)):[],createElement:()=>element(),createTextNode:text=>({textContent:text})};
- const student={id:'s1',userId:'u1',name:'Test Student',university:'Example University',major:'Biology',currentScore:0};
+ const student={id:'s1',userId:'u1',name:'Test Student',university:'Example University',major:'Biology',currentScore:0,country:'Nigeria',academicLevel:'Undergraduate',studyStatus:'Not started yet',phoneCountry:'NG',phone:'+2348031234567',interviewCity:'Not booked yet',postGradPlan:'Environmental research',previousRefusal:'No',previousAttempts:0,fundingSources:'Family / guardian'};
  const store={progress:{},moduleProgress:{},requests:[],tracks:[],failLoad:false,failPassword:false};
- const ctx=vm.createContext({document,console,AbortController,URL,Date,JSON,Set,setTimeout,clearTimeout,Option:function(text,value){return {text,value}},window:{listeners:{},VisaAtlasPlanning:require("../public/planning"),VisaAtlasCurriculum:require("../public/curriculum"),addEventListener(name,callback){this.listeners[name]=callback}},location:{reload(){}},confirm:()=>true,navigator:{mediaDevices:{getUserMedia:async()=>{const track={enabled:true,stop(){this.stopped=true}};store.tracks.push(track);return {getTracks:()=>[track],getAudioTracks:()=>[track]}}}},RTCPeerConnection:class{addTrack(){}createDataChannel(){return {readyState:'open',addEventListener(){},send(){},close(){}}}async createOffer(){return {sdp:'offer'}}async setLocalDescription(){}async setRemoteDescription(){}close(){}},fetch:async(url,opt={})=>{
+ const ctx=vm.createContext({document,console,AbortController,URL,Date,JSON,Set,setTimeout,clearTimeout,Option:function(text,value){return {text,value}},window:{listeners:{},VisaAtlasProfile:require("../public/profile-requirements"),VisaAtlasPlanning:require("../public/planning"),VisaAtlasCurriculum:require("../public/curriculum"),addEventListener(name,callback){this.listeners[name]=callback}},location:{reload(){}},confirm:()=>true,navigator:{mediaDevices:{getUserMedia:async()=>{const track={enabled:true,stop(){this.stopped=true}};store.tracks.push(track);return {getTracks:()=>[track],getAudioTracks:()=>[track]}}}},RTCPeerConnection:class{addTrack(){}createDataChannel(){return {readyState:'open',addEventListener(){},send(){},close(){}}}async createOffer(){return {sdp:'offer'}}async setLocalDescription(){}async setRemoteDescription(){}close(){}},fetch:async(url,opt={})=>{
    store.requests.push({url,...opt});let data;const route=new URL(url,'http://local').pathname;
    if(route==='/api/guardian-request')data={ok:true,requestId:'a'.repeat(64),message:'Sent'};
    else if(route==='/api/delete-account'){if(store.failDelete)return {ok:false,json:async()=>({error:'Current password is incorrect.'})};data={ok:true};}
@@ -681,4 +681,18 @@ test('interview city menu follows the country and preserves an unlisted saved ci
  assert.match(menu.innerHTML,/Nairobi/);assert.doesNotMatch(menu.innerHTML,/Abuja|Lagos/);
  input.value='Previously saved city';f.run('updateInterviewCities()');
  assert.equal(menu.value,'__other');assert.equal(input.hidden,false);assert.equal(input.value,'Previously saved city');
+});
+
+test('incomplete student lands on profile, cannot navigate to practice, and unlocks after completion',async()=>{
+ const f=fixture();f.student.major='';
+ await f.run('boot()');
+ assert.equal(f.elements.get('profile').classList.contains('on'),true);
+ assert.equal(f.elements.get('profileRequiredNotice').hidden,false);
+ f.run("show('interview')");
+ assert.equal(f.elements.get('profile').classList.contains('on'),true);
+ f.student.major='Biology';
+ await f.run('boot()');
+ f.run("show('interview')");
+ assert.equal(f.elements.get('interview').classList.contains('on'),true);
+ assert.equal(f.elements.get('profileRequiredNotice').hidden,true);
 });
