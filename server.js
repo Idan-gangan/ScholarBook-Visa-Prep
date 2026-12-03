@@ -1058,9 +1058,9 @@ Use only information in the supplied profile and transcript. Do not reward inven
       const feedbackLanguage=practiceLanguages.requireLanguage(url.searchParams.get('feedbackLanguage')).code;
       const difficulty=mode==='mock'?(url.searchParams.get('difficulty')||'standard'):'standard';
       if(!interviewDesign.MODES[difficulty])return json(res,400,{error:'Choose Standard, Challenging or Intensive.'});
-      if(mode==='mock'){
+      if(mode==='mock'||u.role==='athlete'){
         const missing=profileRequirements.missing(athlete);
-        if(missing.length)return json(res,422,{error:'Complete the student profile before the mock interview: '+missing.join(', '),missing});
+        if(missing.length)return json(res,422,{error:'Complete the student profile before starting practice: '+missing.join(', '),missing});
         try{profileOptions.normalizePhone(athlete.phone,athlete.phoneCountry);}catch{return json(res,422,{error:'Check the phone number in My Profile before starting the mock interview.'});}
       }
       if(mode==="learn" && !LESSONS.some(lesson=>lesson.id===url.searchParams.get("lesson"))) return json(res,400,{error:"Unknown lesson"});
